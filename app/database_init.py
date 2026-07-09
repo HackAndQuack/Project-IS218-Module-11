@@ -1,5 +1,6 @@
-from app.database import engine
-from app.models.user import Base
+from app.database import engine, Base
+from app.models.user import User
+from app.models.calculation import Calculation
 
 def init_db():
     Base.metadata.create_all(bind=engine)

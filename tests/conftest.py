@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 from app.database import Base, get_engine, get_sessionmaker
 from app.models.user import User
+from app.models.calculation import Calculation
 from app.config import settings
 from app.database_init import init_db, drop_db
 
@@ -56,6 +57,22 @@ def create_fake_user() -> Dict[str, str]:
         "email": fake.unique.email(),  # Ensure uniqueness where necessary
         "username": fake.unique.user_name(),
         "password_hash": fake.password(length=12)
+    }
+
+def create_fake_calculation(user_id=None) -> Dict[str, object]:
+    """
+    Generate a dictionary of fake calculation data for testing.
+
+    Returns:
+        A dict containing a, b, type (and optionally user_id) fields with fake data.
+    """
+    calc_type = fake.random_element(elements=("Add", "Sub", "Multiply", "Divide"))
+    b = fake.pyfloat(min_value=1, max_value=1000)  # never 0, safe for Divide
+    return {
+        "a": fake.pyfloat(min_value=-1000, max_value=1000),
+        "b": b,
+        "type": calc_type,
+        "user_id": user_id,
     }
 
 @contextmanager
@@ -180,6 +197,18 @@ def test_user(db_session: Session) -> User:
     db_session.refresh(user)
     logger.info(f"Created test user with ID: {user.id}")
     return user
+
+@pytest.fixture
+def test_calculation(db_session: Session, test_user: User) -> Calculation:
+    """
+    Create and return a single test calculation, owned by test_user.
+    """
+    calc_data = create_fake_calculation(user_id=test_user.id)
+    calculation = Calculation.create(db_session, **calc_data)
+    db_session.commit()
+    db_session.refresh(calculation)
+    logger.info(f"Created test calculation with ID: {calculation.id}")
+    return calculation
 
 @pytest.fixture
 def seed_users(db_session: Session, request) -> List[User]:
