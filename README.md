@@ -1,7 +1,8 @@
-# IS218 Module 10 — Secure User Model & CI/CD
+# IS218 Module 11 — Calculation Model, Schemas & Factory
 
-FastAPI application with a SQLAlchemy `User` model, Pydantic validation
-schemas, bcrypt password hashing, and a GitHub Actions pipeline that runs
+FastAPI application with SQLAlchemy `User` and `Calculation` models,
+Pydantic validation schemas, bcrypt password hashing, a factory pattern for
+dispatching calculation operations, and a GitHub Actions pipeline that runs
 the test suite against a real Postgres database and pushes a Docker image
 to Docker Hub on success.
 
@@ -24,6 +25,25 @@ docker run -p 8000:8000 hackandquack/is218-module10-user-api:latest
   password-strength validation.
 - `app/schemas/user.py` — `UserRead` (returns user details, omits
   `password_hash`).
+
+## Calculation Model & Factory
+
+- `app/models/calculation.py` — SQLAlchemy `Calculation` model: `a`, `b`,
+  `type` (`Add`/`Sub`/`Multiply`/`Divide`), a stored `result`, and an
+  optional `user_id` foreign key to `users` (`ondelete='CASCADE'`).
+  `Calculation.create(db, a, b, type, user_id=None)` validates the input via
+  `CalculationCreate`, computes `result` through `CalculationFactory`, and
+  persists the row.
+- `app/operations/factory.py` — `CalculationFactory` implements the factory
+  pattern: it maps a calculation type string (case-insensitive) to the
+  corresponding function in `app/operations` (`add`/`subtract`/`multiply`/`divide`),
+  reusing the existing tested arithmetic rather than duplicating it.
+- `app/schemas/calculation.py` — `CalculationCreate` (validates `a`, `b`,
+  `type`, optional `user_id`; rejects unknown types and division by zero)
+  and `CalculationRead` (adds `id`, `result`, `created_at`, `updated_at`).
+
+This module only covers modeling and validation — BREAD endpoints for
+calculations are added in Module 12.
 
 ## Running Tests Locally
 
@@ -54,13 +74,19 @@ playwright install --with-deps chromium   # only needed for e2e tests
 ```bash
 export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fastapi_test_db
 
-pytest tests/unit/            # unit tests: hashing, schema validation
-pytest tests/integration/     # integration tests: real DB, uniqueness, constraints
+pytest tests/unit/            # unit tests: hashing, schema validation, CalculationFactory
+pytest tests/integration/     # integration tests: real DB, uniqueness, constraints, Calculation CRUD
 pytest tests/e2e/             # end-to-end (starts the app + drives it with Playwright)
 
 # or everything at once, with coverage (as configured in pytest.ini)
 pytest
 ```
+
+`tests/unit/test_calculation_factory.py` and `tests/unit/test_calculation_schema.py`
+cover the factory and Pydantic validation in isolation (no DB required);
+`tests/integration/test_calculation.py` exercises `Calculation.create`
+against a real Postgres database, including the `user_id` foreign key,
+cascade delete, and error cases (invalid type, division by zero).
 
 Useful flags: `--preserve-db` keeps the test data instead of truncating it
 after each test; `--run-slow` includes tests marked `@pytest.mark.slow`.
