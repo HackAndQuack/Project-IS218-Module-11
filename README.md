@@ -8,7 +8,7 @@ to Docker Hub on success.
 
 ## Docker Hub
 
-Image: **[https://hub.docker.com/r/hackandquack/601_module10](https://hub.docker.com/r/hackandquack/601_module11)**
+Image: **[https://hub.docker.com/r/hackandquack/601_module11](https://hub.docker.com/r/hackandquack/601_module11)**
 
 ```bash
 docker pull hackandquack/is218-module10-user-api:latest
